@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "387491647952",
+    "project_id": "finlog-7ce6f",
+    "storage_bucket": "finlog-7ce6f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:387491647952:android:8fdef8f2f7522518e9a9d5",
+        "android_client_info": {
+          "package_name": "com.example.finlog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPPP2cgP5LCSIdD-pL197Dm7svZS87Lds"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
