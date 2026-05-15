@@ -3,14 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import '../services/quick_input_parser.dart';
 import '../providers/expense_provider.dart';
+import '../providers/goal_provider.dart';
 import '../widgets/finlog_header.dart';
-import '../widgets/top_tab_bar.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/expense_item.dart';
-import 'expense_list_screen.dart';
-import 'afford_screen.dart';
-import 'split_screen.dart';
-import 'pin_lock_screen.dart';
+import 'chat_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -83,6 +80,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final expenses = ref.watch(expenseProvider);
+    final goal = ref.watch(goalProvider);
+    
     final totalSpentThisMonth = expenses
         .where((e) => e.date.month == DateTime.now().month && e.date.year == DateTime.now().year)
         .fold(0.0, (sum, e) => sum + e.amount);
@@ -92,13 +91,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: Column(
         children: [
           const FinLogHeader(),
-          // Removing TopTabBar as requested to focus on bottom nav in main_screen
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (goal != null) _buildGoalReminder(goal, totalSpentThisMonth),
+                  const SizedBox(height: 16),
                   BudgetCard(spent: totalSpentThisMonth, totalBudget: 10000),
                   const SizedBox(height: 24),
                   _buildAIInsight(expenses),
@@ -120,7 +120,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           amount: e.amount,
                           icon: _getCategoryIcon(e.category),
                         )),
-                  const SizedBox(height: 100), // Space for FAB
+                  const SizedBox(height: 100),
                 ],
               ),
             ),
@@ -132,9 +132,46 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         backgroundColor: const Color(0xFFFFD60A),
         elevation: 6,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16), // Rounded cube shape
+          borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(Icons.add, color: Colors.black, size: 32), // '+' symbol
+        child: const Icon(Icons.add, color: Colors.black, size: 32),
+      ),
+    );
+  }
+
+  Widget _buildGoalReminder(dynamic goal, double spent) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.black87,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.track_changes, color: Color(0xFFFFD60A), size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Saving for: ${goal.title}',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Target: ₹${goal.targetAmount.toStringAsFixed(0)}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () => ref.read(goalProvider.notifier).clearGoal(),
+            icon: const Icon(Icons.close, color: Colors.white54, size: 18),
+          )
+        ],
       ),
     );
   }
@@ -149,38 +186,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildAIInsight(List<dynamic> expenses) {
-    String insight = "Add some expenses to get AI insights!";
-    if (expenses.isNotEmpty) {
-      final foodExpenses = expenses.where((e) => e.category == 'Food').length;
-      if (foodExpenses > 2) {
-        insight = "You spent a lot on food today 😬. Maybe cook dinner tonight?";
-      } else {
-        insight = "Your spending looks healthy today. Keep it up! 👍";
-      }
-    }
-
-    return Card(
-      elevation: 0,
-      color: FinLogTheme.primaryYellow.withOpacity(0.1),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: FinLogTheme.primaryYellow, width: 1)),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.auto_awesome, size: 18, color: Colors.orange),
-                SizedBox(width: 8),
-                Text('AI COMPANION', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.2)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '“$insight”',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, height: 1.4),
-            ),
-          ],
+    return GestureDetector(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatScreen())),
+      child: Card(
+        elevation: 0,
+        color: FinLogTheme.primaryYellow.withOpacity(0.1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: FinLogTheme.primaryYellow, width: 1)),
+        child: const Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome, size: 18, color: Colors.orange),
+                  SizedBox(width: 8),
+                  Text('ASK FIN AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.2)),
+                ],
+              ),
+              SizedBox(height: 12),
+              Text(
+                '“Click here to ask your friend Fin about your spending patterns! 🤖”',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, height: 1.4),
+              ),
+            ],
+          ),
         ),
       ),
     );
